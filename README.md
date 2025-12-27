@@ -4,11 +4,11 @@
 
 **智能经期追踪 | AI驱动预测 | 隐私优先**
 
-[![Deploy](https://github.com/waterbang/cyclesync/actions/workflows/deploy.yml/badge.svg)](https://github.com/waterbang/cyclesync/actions/workflows/deploy.yml)
+[![Deploy](https://github.com/dweb-channel/cyclesync/actions/workflows/deploy.yml/badge.svg)](https://github.com/dweb-channel/cyclesync/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](https://opensource.org/licenses/MIT)
 [![PWA Ready](https://img.shields.io/badge/PWA-Ready-blueviolet.svg)](https://web.dev/progressive-web-apps/)
 
-[在线体验](https://waterbang.github.io/cyclesync/) · [功能介绍](#-功能特性) · [快速开始](#-快速开始)
+[在线体验](https://dweb-channel.github.io/cyclesync/) · [功能介绍](#-功能特性) · [快速开始](#-快速开始)
 
 </div>
 
@@ -46,13 +46,13 @@
 
 ### 在线使用
 
-访问 [https://waterbang.github.io/cyclesync/](https://waterbang.github.io/cyclesync/)
+访问 [https://dweb-channel.github.io/cyclesync/](https://dweb-channel.github.io/cyclesync/)
 
 ### 本地开发
 
 ```bash
 # 克隆项目
-git clone https://github.com/waterbang/cyclesync.git
+git clone https://github.com/dweb-channel/cyclesync.git
 cd cyclesync
 
 # 安装依赖
