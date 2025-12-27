@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         react(),
         VitePWA({
           registerType: 'autoUpdate',
-          includeAssets: ['icons/*.svg'],
+          includeAssets: ['icons/*.svg', 'icons/*.png'],
           manifest: {
             name: 'CycleSync - Smart Period Tracker',
             short_name: 'CycleSync',
@@ -29,22 +29,83 @@ export default defineConfig(({ mode }) => {
             start_url: mode === 'production' ? '/cyclesync/' : '/',
             icons: [
               {
-                src: '/icons/icon-192.svg',
-                sizes: '192x192',
-                type: 'image/svg+xml',
+                src: 'icons/icon-48.png',
+                sizes: '48x48',
+                type: 'image/png',
                 purpose: 'any'
               },
               {
-                src: '/icons/icon-512.svg',
+                src: 'icons/icon-72.png',
+                sizes: '72x72',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: 'icons/icon-96.png',
+                sizes: '96x96',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: 'icons/icon-144.png',
+                sizes: '144x144',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: 'icons/icon-192.png',
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: 'icons/icon-512.png',
                 sizes: '512x512',
-                type: 'image/svg+xml',
-                purpose: 'any maskable'
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: 'icons/icon-512-maskable.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'maskable'
               }
             ]
           },
           workbox: {
             globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
             runtimeCaching: [
+              // Tailwind CSS CDN - 关键样式依赖
+              {
+                urlPattern: /^https:\/\/cdn\.tailwindcss\.com\/.*/i,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'tailwind-css-cache',
+                  expiration: {
+                    maxEntries: 5,
+                    maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
+                  },
+                  cacheableResponse: {
+                    statuses: [0, 200]
+                  }
+                }
+              },
+              // ESM.sh CDN - React 和核心依赖
+              {
+                urlPattern: /^https:\/\/esm\.sh\/.*/i,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'esm-sh-cache',
+                  expiration: {
+                    maxEntries: 50,
+                    maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
+                  },
+                  cacheableResponse: {
+                    statuses: [0, 200]
+                  }
+                }
+              },
+              // Google Fonts CSS
               {
                 urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
                 handler: 'CacheFirst',
@@ -59,6 +120,7 @@ export default defineConfig(({ mode }) => {
                   }
                 }
               },
+              // Google Fonts 字体文件
               {
                 urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
                 handler: 'CacheFirst',

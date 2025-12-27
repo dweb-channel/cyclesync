@@ -5,11 +5,15 @@ import { Calendar } from './components/calendar/Calendar';
 import { SettingsView } from './components/settings/SettingsView';
 import { DayDetailModal } from './components/modals/DayDetailModal';
 import { AiInsightModal } from './components/modals/AiInsightModal';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { UpdatePrompt } from './components/pwa/UpdatePrompt';
 
 import { useSettings } from './hooks/useSettings';
 import { useCycleData } from './hooks/useCycleData';
 import { useCycleCalculation } from './hooks/useCycleCalculation';
 import { useAiPrediction } from './hooks/useAiPrediction';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { useServiceWorker } from './hooks/useServiceWorker';
 
 import { formatDate, addDays } from './utils/dateUtils';
 import { CycleEvent } from './types';
@@ -36,6 +40,10 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
+
+  // PWA 状态
+  const isOnline = useOnlineStatus();
+  const { needRefresh, updateServiceWorker } = useServiceWorker();
 
   // 执行数据迁移（localStorage -> IndexedDB）
   useEffect(() => {
@@ -77,17 +85,27 @@ export default function App() {
   }, [resetEvents, clearPrediction, resetSettings]);
 
   return (
-    <AppShell
-      view={view}
-      onViewChange={setView}
-      language={settings.language}
-      onToggleLanguage={() =>
-        updateSettings({
-          language: settings.language === 'en' ? 'zh' : 'en'
-        })
-      }
-      onOpenAiInsight={() => setShowAiModal(true)}
-    >
+    <>
+      {/* PWA 状态提示 */}
+      {!isOnline && <OfflineIndicator language={settings.language} />}
+      {needRefresh && (
+        <UpdatePrompt
+          language={settings.language}
+          onUpdate={updateServiceWorker}
+        />
+      )}
+
+      <AppShell
+        view={view}
+        onViewChange={setView}
+        language={settings.language}
+        onToggleLanguage={() =>
+          updateSettings({
+            language: settings.language === 'en' ? 'zh' : 'en'
+          })
+        }
+        onOpenAiInsight={() => setShowAiModal(true)}
+      >
       {view === 'dashboard' && (
         <DashboardView
           cycleDay={cycleDay}
@@ -148,5 +166,6 @@ export default function App() {
         language={settings.language}
       />
     </AppShell>
+    </>
   );
 }
