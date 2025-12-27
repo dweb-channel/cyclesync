@@ -1,0 +1,152 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { AppShell } from './components/layout/AppShell';
+import { DashboardView } from './components/dashboard/DashboardView';
+import { Calendar } from './components/calendar/Calendar';
+import { SettingsView } from './components/settings/SettingsView';
+import { DayDetailModal } from './components/modals/DayDetailModal';
+import { AiInsightModal } from './components/modals/AiInsightModal';
+
+import { useSettings } from './hooks/useSettings';
+import { useCycleData } from './hooks/useCycleData';
+import { useCycleCalculation } from './hooks/useCycleCalculation';
+import { useAiPrediction } from './hooks/useAiPrediction';
+
+import { formatDate, addDays } from './utils/dateUtils';
+import { CycleEvent } from './types';
+import { runMigrationIfNeeded } from './services/storage';
+
+type ViewType = 'dashboard' | 'calendar' | 'settings';
+
+// 初始事件
+const TODAY = new Date();
+const INITIAL_EVENTS: CycleEvent[] = [
+  {
+    id: '1',
+    date: formatDate(addDays(TODAY, -10)),
+    type: 'period_start'
+  }
+];
+
+export default function App() {
+  // 视图状态
+  const [view, setView] = useState<ViewType>('dashboard');
+  const [currentDate, setCurrentDate] = useState(new Date());
+
+  // 弹窗状态
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [isDayModalOpen, setIsDayModalOpen] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+
+  // 执行数据迁移（localStorage -> IndexedDB）
+  useEffect(() => {
+    runMigrationIfNeeded();
+  }, []);
+
+  // 使用自定义 Hooks 管理状态 - 遵循 SRP
+  const { settings, updateSettings, resetSettings } = useSettings();
+  const { events, addOrUpdateDayLog, resetEvents, importEvents } = useCycleData(INITIAL_EVENTS);
+  const { prediction, isPredicting, aiConfigured, clearPrediction, refreshAiStatus, triggerPrediction } =
+    useAiPrediction(events, settings.language);
+  const { cycleDay, currentPhase, calculatedAvgCycleLength, lastPeriodStart } =
+    useCycleCalculation(events, settings, prediction);
+
+  // 事件处理
+  const handleDayClick = useCallback((date: Date) => {
+    setSelectedDay(date);
+    setIsDayModalOpen(true);
+  }, []);
+
+  const handleSaveDayLog = useCallback(
+    (data: {
+      date: Date;
+      isPeriodStart: boolean;
+      isPeriodEnd: boolean;
+      symptoms: string[];
+      mood: string[];
+      note: string;
+    }) => {
+      addOrUpdateDayLog(data);
+    },
+    [addOrUpdateDayLog]
+  );
+
+  const handleReset = useCallback(() => {
+    resetEvents(INITIAL_EVENTS);
+    clearPrediction();
+    resetSettings();
+  }, [resetEvents, clearPrediction, resetSettings]);
+
+  return (
+    <AppShell
+      view={view}
+      onViewChange={setView}
+      language={settings.language}
+      onToggleLanguage={() =>
+        updateSettings({
+          language: settings.language === 'en' ? 'zh' : 'en'
+        })
+      }
+      onOpenAiInsight={() => setShowAiModal(true)}
+    >
+      {view === 'dashboard' && (
+        <DashboardView
+          cycleDay={cycleDay}
+          calculatedAvgCycleLength={calculatedAvgCycleLength}
+          currentPhase={currentPhase}
+          language={settings.language}
+          prediction={prediction}
+          isPredicting={isPredicting}
+          lastPeriodStart={lastPeriodStart}
+          onNavigateToCalendar={() => setView('calendar')}
+          onRefreshPrediction={triggerPrediction}
+        />
+      )}
+
+      {view === 'calendar' && (
+        <Calendar
+          currentDate={currentDate}
+          onDateChange={setCurrentDate}
+          events={events}
+          settings={{ ...settings, avgCycleLength: calculatedAvgCycleLength }}
+          onDayClick={handleDayClick}
+          lang={settings.language}
+          prediction={prediction}
+        />
+      )}
+
+      {view === 'settings' && (
+        <SettingsView
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          aiConfigured={aiConfigured}
+          onRefreshAiStatus={refreshAiStatus}
+          onReset={handleReset}
+          events={events}
+          prediction={prediction}
+          onImportEvents={importEvents}
+          onClearPrediction={clearPrediction}
+        />
+      )}
+
+      {/* 弹窗 */}
+      {selectedDay && (
+        <DayDetailModal
+          isOpen={isDayModalOpen}
+          onClose={() => setIsDayModalOpen(false)}
+          date={selectedDay}
+          onSave={handleSaveDayLog}
+          existingEvents={events.filter(e => e.date === formatDate(selectedDay))}
+          lang={settings.language}
+        />
+      )}
+
+      <AiInsightModal
+        isOpen={showAiModal}
+        onClose={() => setShowAiModal(false)}
+        currentPhase={currentPhase}
+        cycleDay={cycleDay}
+        language={settings.language}
+      />
+    </AppShell>
+  );
+}

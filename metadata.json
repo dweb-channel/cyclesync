@@ -1,0 +1,5 @@
+{
+  "name": "CycleSync",
+  "description": "A smart menstrual cycle tracker featuring interactive calendars, cycle predictions, and AI-powered health insights powered by Zhipu GLM.",
+  "requestFramePermissions": []
+}
