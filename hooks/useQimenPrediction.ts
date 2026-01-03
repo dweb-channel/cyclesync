@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   QimenChart,
   QimenHealthInsight,
@@ -10,6 +10,7 @@ import {
   getFromLocalStorage,
   saveToLocalStorage,
 } from '../services/storage/localStorageHelper';
+import { qimenService, analyzeHealth as analyzeQimenHealth } from '../services/qimen';
 
 const STORAGE_KEY_QIMEN_CACHE = 'cyclesync_qimen_cache';
 const CACHE_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours (same shichen)
@@ -68,31 +69,14 @@ export function useQimenPrediction(
   }, [settings.enabled, isCacheValid]);
 
   // Generate current Qimen chart
-  const generateChart = useCallback(async (): Promise<QimenChart | null> => {
-    // TODO: Replace with actual qimenService call once b completes extraction
-    // For now, return null to indicate service not ready
-    // This will be: return await qimenService.generateChart(new Date(), settings.panStyle);
-    return null;
+  const generateChart = useCallback((): QimenChart => {
+    return qimenService.generateChart(new Date(), settings.panStyle);
   }, [settings.panStyle]);
 
   // Analyze health from chart
   const analyzeHealth = useCallback(
-    async (qimenChart: QimenChart): Promise<QimenHealthInsight> => {
-      // TODO: Replace with actual analysis once service is ready
-      const disclaimer =
-        language === 'zh'
-          ? '仅供参考，不作为医疗建议'
-          : 'For reference only, not medical advice';
-
-      return {
-        date: new Date().toISOString().split('T')[0],
-        overallRating: 'neutral',
-        summary:
-          language === 'zh' ? '奇门服务加载中...' : 'Qimen service loading...',
-        details: [],
-        recommendations: [],
-        disclaimer,
-      };
+    (qimenChart: QimenChart): QimenHealthInsight => {
+      return analyzeQimenHealth(qimenChart, language);
     },
     [language]
   );
@@ -105,21 +89,19 @@ export function useQimenPrediction(
     setError(undefined);
 
     try {
-      const newChart = await generateChart();
-      if (newChart) {
-        const newInsight = await analyzeHealth(newChart);
+      const newChart = generateChart();
+      const newInsight = analyzeHealth(newChart);
 
-        setChart(newChart);
-        setInsight(newInsight);
+      setChart(newChart);
+      setInsight(newInsight);
 
-        // Cache the results
-        const cache: QimenCache = {
-          chart: newChart,
-          insight: newInsight,
-          timestamp: Date.now(),
-        };
-        saveToLocalStorage(STORAGE_KEY_QIMEN_CACHE, cache);
-      }
+      // Cache the results
+      const cache: QimenCache = {
+        chart: newChart,
+        insight: newInsight,
+        timestamp: Date.now(),
+      };
+      saveToLocalStorage(STORAGE_KEY_QIMEN_CACHE, cache);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to generate Qimen chart';
@@ -136,10 +118,13 @@ export function useQimenPrediction(
 
       setIsLoading(true);
       try {
-        // TODO: Replace with actual qimenService.findAuspiciousTimes call
-        // const times = await qimenService.findAuspiciousTimes('疾病', days);
-        // setAuspiciousTimes(times);
-        setAuspiciousTimes([]);
+        const times = qimenService.findAuspiciousTimes(
+          new Date(),
+          days,
+          settings.panStyle,
+          language
+        );
+        setAuspiciousTimes(times);
       } catch (err) {
         const message =
           err instanceof Error
@@ -150,7 +135,7 @@ export function useQimenPrediction(
         setIsLoading(false);
       }
     },
-    [settings.enabled]
+    [settings.enabled, settings.panStyle, language]
   );
 
   // Auto-refresh when settings change

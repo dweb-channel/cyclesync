@@ -5,6 +5,7 @@ import { Calendar } from './components/calendar/Calendar';
 import { SettingsView } from './components/settings/SettingsView';
 import { DayDetailModal } from './components/modals/DayDetailModal';
 import { AiInsightModal } from './components/modals/AiInsightModal';
+import { QimenDetailModal } from './components/modals/QimenDetailModal';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { UpdatePrompt } from './components/pwa/UpdatePrompt';
 
@@ -12,6 +13,7 @@ import { useSettings } from './hooks/useSettings';
 import { useCycleData } from './hooks/useCycleData';
 import { useCycleCalculation } from './hooks/useCycleCalculation';
 import { useAiPrediction } from './hooks/useAiPrediction';
+import { useQimenPrediction } from './hooks/useQimenPrediction';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useServiceWorker } from './hooks/useServiceWorker';
 
@@ -40,6 +42,7 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
+  const [showQimenModal, setShowQimenModal] = useState(false);
 
   // PWA 状态
   const isOnline = useOnlineStatus();
@@ -57,6 +60,11 @@ export default function App() {
     useAiPrediction(events, settings.language);
   const { cycleDay, currentPhase, calculatedAvgCycleLength, lastPeriodStart } =
     useCycleCalculation(events, settings, prediction);
+
+  // 奇门预测
+  const qimenSettings = settings.qimen ?? { enabled: false, panStyle: '转盘' };
+  const { chart: qimenChart, insight: qimenInsight, isLoading: isQimenLoading } =
+    useQimenPrediction(qimenSettings, settings.language);
 
   // 事件处理
   const handleDayClick = useCallback((date: Date) => {
@@ -117,6 +125,11 @@ export default function App() {
           lastPeriodStart={lastPeriodStart}
           onNavigateToCalendar={() => setView('calendar')}
           onRefreshPrediction={triggerPrediction}
+          qimenEnabled={qimenSettings.enabled}
+          qimenChart={qimenChart}
+          qimenInsight={qimenInsight}
+          isQimenLoading={isQimenLoading}
+          onViewQimenDetail={() => setShowQimenModal(true)}
         />
       )}
 
@@ -163,6 +176,14 @@ export default function App() {
         onClose={() => setShowAiModal(false)}
         currentPhase={currentPhase}
         cycleDay={cycleDay}
+        language={settings.language}
+      />
+
+      <QimenDetailModal
+        isOpen={showQimenModal}
+        onClose={() => setShowQimenModal(false)}
+        chart={qimenChart}
+        insight={qimenInsight}
         language={settings.language}
       />
     </AppShell>

@@ -2,8 +2,9 @@ import React, { useMemo } from 'react';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { CircularProgress } from '../CircularProgress';
 import { AiPredictionCard } from './AiPredictionCard';
+import { QimenInsightCard } from './QimenInsightCard';
 import { QuickStatsGrid } from './QuickStatsGrid';
-import { Phase, AiCyclePrediction, Language } from '../../types';
+import { Phase, AiCyclePrediction, Language, QimenChart, QimenHealthInsight } from '../../types';
 import { translations } from '../../utils/translations';
 import { getPhaseTipKey, daysUntilNextPeriod } from '../../utils/cycleUtils';
 import { parseDate } from '../../utils/dateUtils';
@@ -18,6 +19,12 @@ interface DashboardViewProps {
   lastPeriodStart: Date | null;
   onNavigateToCalendar: () => void;
   onRefreshPrediction?: () => void;
+  // Qimen props
+  qimenEnabled?: boolean;
+  qimenChart?: QimenChart;
+  qimenInsight?: QimenHealthInsight;
+  isQimenLoading?: boolean;
+  onViewQimenDetail?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -30,6 +37,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   lastPeriodStart,
   onNavigateToCalendar,
   onRefreshPrediction,
+  qimenEnabled,
+  qimenChart,
+  qimenInsight,
+  isQimenLoading,
+  onViewQimenDetail,
 }) => {
   const text = translations[language];
   const phaseTipKey = getPhaseTipKey(currentPhase);
@@ -85,6 +97,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         language={language}
         onRefresh={onRefreshPrediction}
       />
+
+      {/* 奇门健康运势卡片 */}
+      {qimenEnabled && (
+        <QimenInsightCard
+          insight={qimenInsight}
+          chart={qimenChart}
+          isLoading={isQimenLoading ?? false}
+          language={language}
+          onViewDetail={onViewQimenDetail ?? (() => {})}
+        />
+      )}
 
       {/* 快捷统计 */}
       <QuickStatsGrid
