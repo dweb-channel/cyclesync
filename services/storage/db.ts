@@ -16,9 +16,10 @@ interface CycleSyncDB extends DBSchema {
   };
   secrets: {
     key: string;
+    // 存储为 number[] 以确保 IndexedDB 正确序列化
     value: {
-      iv: Uint8Array;
-      ciphertext: Uint8Array;
+      iv: number[];
+      ciphertext: number[];
     };
   };
 }

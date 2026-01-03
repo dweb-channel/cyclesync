@@ -24,7 +24,7 @@ export async function saveApiKey(apiKey: string): Promise<void> {
         ciphertext: Array.from(encrypted.ciphertext),
       };
       const db = await getDB();
-      await db.put('secrets', storable as unknown as { iv: Uint8Array; ciphertext: Uint8Array }, API_KEY_STORE_KEY);
+      await db.put('secrets', storable, API_KEY_STORE_KEY);
       // 成功保存后，清理 localStorage 中的明文
       localStorage.removeItem(STORAGE_KEYS.API_KEY);
       return;

@@ -1,8 +1,9 @@
 import React from 'react';
-import { CycleEvent, UserSettings, AiCyclePrediction, Language } from '../../types';
+import { CycleEvent, UserSettings, AiCyclePrediction, Language, QimenSettings } from '../../types';
 import { translations } from '../../utils/translations';
 import { ApiKeyConfig } from './ApiKeyConfig';
 import { DataManagement } from './DataManagement';
+import { QimenConfig } from './QimenConfig';
 
 interface SettingsViewProps {
   settings: UserSettings;
@@ -29,6 +30,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const text = translations[settings.language];
 
+  // Qimen settings update handler
+  const handleUpdateQimen = (updates: Partial<QimenSettings>) => {
+    const currentQimen = settings.qimen ?? { enabled: false, panStyle: '转盘' as const };
+    onUpdateSettings({
+      qimen: { ...currentQimen, ...updates },
+    });
+  };
+
   return (
     <div className="animate-fade-in bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
       <h2 className="text-lg font-bold mb-6">{text.settings_title}</h2>
@@ -40,6 +49,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onRefreshAiStatus={onRefreshAiStatus}
           language={settings.language}
         />
+
+        {/* Qimen Dunjia Settings */}
+        <div className="pt-4 border-t border-gray-100">
+          <QimenConfig
+            qimenSettings={settings.qimen}
+            onUpdateQimen={handleUpdateQimen}
+            language={settings.language}
+          />
+        </div>
 
         {/* Cycle Length Setting */}
         <div>
