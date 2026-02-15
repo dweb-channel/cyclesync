@@ -3,7 +3,7 @@
  * 使用 lunar-javascript 进行日历和干支计算
  */
 
-import { Lunar, Solar } from 'lunar-javascript';
+import { Solar } from 'lunar-javascript';
 import { SOLAR_TERM_JU, TIAN_GAN, DI_ZHI, XUN_SHOU, KONG_WANG } from './constants';
 import { QimenPanStyle } from '../../types';
 
@@ -83,33 +83,30 @@ export function getCurrentSolarTerm(date: Date): string {
 }
 
 /**
- * 计算元（上中下）
- * 根据日干支确定属于哪一元
+ * 计算元（上中下）— 拆补法
+ * 根据距当前节气的天数确定属于哪一元
+ * 节气后 0-4 天 = 上元，5-9 天 = 中元，10-14 天 = 下元
+ * 超过 15 天则循环
  */
-export function calculateYuan(dayGanZhi: string): '上元' | '中元' | '下元' {
-  // 找到日干支在六十甲子中的序号
-  const ganIndex = TIAN_GAN.indexOf(dayGanZhi[0] as typeof TIAN_GAN[number]);
-  const zhiIndex = DI_ZHI.indexOf(dayGanZhi[1] as typeof DI_ZHI[number]);
+export function calculateYuan(date: Date): '上元' | '中元' | '下元' {
+  const solar = Solar.fromDate(date);
+  const lunar = solar.getLunar();
 
-  if (ganIndex === -1 || zhiIndex === -1) {
+  // 获取前一个节气（含当天）
+  const prevJieQi = lunar.getPrevJieQi(true);
+  if (!prevJieQi) {
     return '上元';
   }
 
-  // 计算六十甲子序号 (0-59)
-  // 干支序号 = (天干序号 * 12 + 地支序号) % 60 或使用公式
-  const jiaziIndex = (ganIndex - zhiIndex + 60) % 10 === 0
-    ? (ganIndex + zhiIndex * 5) % 60
-    : ((ganIndex - zhiIndex + 60) % 10) * 6 + zhiIndex;
+  // 计算距前一个节气的天数
+  const jieQiSolar = prevJieQi.getSolar();
+  const daysSinceJieQi = solar.subtract(jieQiSolar);
 
-  // 每20天一元：0-19上元，20-39中元，40-59下元
-  // 但实际是按旬（10天）来分：
-  // 甲子旬、甲戌旬 = 上元
-  // 甲申旬、甲午旬 = 中元
-  // 甲辰旬、甲寅旬 = 下元
-  const xunIndex = Math.floor(jiaziIndex / 10);
+  // 每 5 天一元，循环
+  const yuanIndex = Math.floor((daysSinceJieQi % 15) / 5);
 
-  if (xunIndex === 0 || xunIndex === 1) return '上元';
-  if (xunIndex === 2 || xunIndex === 3) return '中元';
+  if (yuanIndex === 0) return '上元';
+  if (yuanIndex === 1) return '中元';
   return '下元';
 }
 
@@ -150,8 +147,7 @@ export function getXunInfo(dayGanZhi: string): XunInfo {
  */
 export function calculateJu(date: Date): JuInfo {
   const solarTerm = getCurrentSolarTerm(date);
-  const ganZhi = getGanZhi(date);
-  const yuan = calculateYuan(ganZhi.day);
+  const yuan = calculateYuan(date);
 
   // 从节气定局表获取信息
   const termInfo = SOLAR_TERM_JU[solarTerm];

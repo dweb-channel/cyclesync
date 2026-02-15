@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QimenConfig } from './QimenConfig';
-import { QimenSettings } from '../../types';
 
 describe('QimenConfig', () => {
   const mockOnUpdateQimen = vi.fn();

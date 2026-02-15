@@ -14,6 +14,7 @@ import { useCycleData } from './hooks/useCycleData';
 import { useCycleCalculation } from './hooks/useCycleCalculation';
 import { useAiPrediction } from './hooks/useAiPrediction';
 import { useQimenPrediction } from './hooks/useQimenPrediction';
+import { useQimenCycleAnalysis } from './hooks/useQimenCycleAnalysis';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useServiceWorker } from './hooks/useServiceWorker';
 
@@ -58,13 +59,17 @@ export default function App() {
   const { events, addOrUpdateDayLog, resetEvents, importEvents } = useCycleData(INITIAL_EVENTS);
   const { prediction, isPredicting, aiConfigured, clearPrediction, refreshAiStatus, triggerPrediction } =
     useAiPrediction(events, settings.language);
-  const { cycleDay, currentPhase, calculatedAvgCycleLength, lastPeriodStart } =
+  const { cycleDay, currentPhase, calculatedAvgCycleLength, calculatedAvgPeriodLength, periodLengthCycleCount, cycleLengthCycleCount, lastPeriodStart } =
     useCycleCalculation(events, settings, prediction);
 
   // 奇门预测
   const qimenSettings = settings.qimen ?? { enabled: false, panStyle: '转盘' };
   const { chart: qimenChart, insight: qimenInsight, isLoading: isQimenLoading } =
     useQimenPrediction(qimenSettings, settings.language);
+
+  // 奇门气血分析（依赖 AI 预测的 nextPeriodDate）
+  const { scanResult: qimenScanResult, isLoading: isQimenScanLoading } =
+    useQimenCycleAnalysis(prediction?.nextPeriodDate, qimenSettings);
 
   // 事件处理
   const handleDayClick = useCallback((date: Date) => {
@@ -130,6 +135,8 @@ export default function App() {
           qimenInsight={qimenInsight}
           isQimenLoading={isQimenLoading}
           onViewQimenDetail={() => setShowQimenModal(true)}
+          qimenScanResult={qimenScanResult}
+          isQimenScanLoading={isQimenScanLoading}
         />
       )}
 
@@ -156,6 +163,10 @@ export default function App() {
           prediction={prediction}
           onImportEvents={importEvents}
           onClearPrediction={clearPrediction}
+          calculatedAvgCycleLength={calculatedAvgCycleLength}
+          calculatedAvgPeriodLength={calculatedAvgPeriodLength}
+          cycleLengthCycleCount={cycleLengthCycleCount}
+          periodLengthCycleCount={periodLengthCycleCount}
         />
       )}
 

@@ -3,8 +3,10 @@ import { Calendar as CalendarIcon } from 'lucide-react';
 import { CircularProgress } from '../CircularProgress';
 import { AiPredictionCard } from './AiPredictionCard';
 import { QimenInsightCard } from './QimenInsightCard';
+import { QimenCycleCard } from './QimenCycleCard';
 import { QuickStatsGrid } from './QuickStatsGrid';
 import { Phase, AiCyclePrediction, Language, QimenChart, QimenHealthInsight } from '../../types';
+import { ScanResult } from '../../services/qimen';
 import { translations } from '../../utils/translations';
 import { getPhaseTipKey, daysUntilNextPeriod } from '../../utils/cycleUtils';
 import { parseDate } from '../../utils/dateUtils';
@@ -25,6 +27,9 @@ interface DashboardViewProps {
   qimenInsight?: QimenHealthInsight;
   isQimenLoading?: boolean;
   onViewQimenDetail?: () => void;
+  // Qimen cycle analysis props
+  qimenScanResult?: ScanResult;
+  isQimenScanLoading?: boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -42,6 +47,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   qimenInsight,
   isQimenLoading,
   onViewQimenDetail,
+  qimenScanResult,
+  isQimenScanLoading,
 }) => {
   const text = translations[language];
   const phaseTipKey = getPhaseTipKey(currentPhase);
@@ -106,6 +113,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           isLoading={isQimenLoading ?? false}
           language={language}
           onViewDetail={onViewQimenDetail ?? (() => {})}
+        />
+      )}
+
+      {/* 奇门气血分析卡片 */}
+      {qimenEnabled && (qimenScanResult || isQimenScanLoading) && (
+        <QimenCycleCard
+          scanResult={qimenScanResult}
+          isLoading={isQimenScanLoading ?? false}
+          language={language}
         />
       )}
 

@@ -50,8 +50,6 @@ export function analyzeHealth(
 ): QimenHealthInsight {
   // 获取值使门所在宫位
   const zhiShiPalace = chart.palaces.find(p => p.palace === chart.zhiShi.palace);
-  const zhiFuPalace = chart.palaces.find(p => p.palace === chart.zhiFu.palace);
-
   // 主要分析值使门
   const gate = chart.zhiShi.gate;
   const star = chart.zhiFu.star;
