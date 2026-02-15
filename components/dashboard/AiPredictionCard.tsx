@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Sparkles, BrainCircuit, CalendarClock, Activity, RefreshCw } from 'lucide-react';
 import { AiCyclePrediction, Language } from '../../types';
 import { translations } from '../../utils/translations';
+import { parseDate } from '../../utils/dateUtils';
 
 interface AiPredictionCardProps {
   prediction?: AiCyclePrediction;
@@ -18,6 +19,22 @@ export const AiPredictionCard: React.FC<AiPredictionCardProps> = ({
 }) => {
   const text = translations[language];
   const isZh = language === 'zh';
+
+  // 基于 nextPeriodDate 动态计算相对天数，避免缓存后 relativeDate 过期
+  const dynamicRelativeDate = useMemo(() => {
+    if (!prediction?.nextPeriodDate) return null;
+    const nextDate = parseDate(prediction.nextPeriodDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.ceil(
+      (nextDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    if (diff === 0) return isZh ? '今天' : 'today';
+    if (diff === 1) return isZh ? '明天' : 'tomorrow';
+    if (diff > 1) return isZh ? `${diff}天后` : `in ${diff} days`;
+    // 已过期
+    return isZh ? `已过${Math.abs(diff)}天` : `${Math.abs(diff)} days ago`;
+  }, [prediction?.nextPeriodDate, isZh]);
 
   if (isPredicting) {
     return (
@@ -60,7 +77,7 @@ export const AiPredictionCard: React.FC<AiPredictionCardProps> = ({
           <CalendarClock className="w-5 h-5 text-rose-500" />
           <div>
             <span className="text-lg font-bold text-rose-600">
-              {isZh ? '预计' : 'Expected '}{prediction.relativeDate}
+              {isZh ? '预计' : 'Expected '}{dynamicRelativeDate ?? prediction.relativeDate}
             </span>
             <span className="text-xs text-gray-500 ml-2">
               ({prediction.nextPeriodDate})

@@ -67,6 +67,63 @@ export function calculateAvgCycleLength(
 }
 
 /**
+ * 计算平均经期长度
+ * 匹配同周期的 period_start / period_end 事件对，计算天数差
+ * @param events - 所有周期事件
+ * @param defaultLength - 数据不足时返回的默认值
+ * @returns { avg: 平均经期长度, count: 有效配对数 }
+ */
+export function calculateAvgPeriodLength(
+  events: CycleEvent[],
+  defaultLength: number
+): { avg: number; count: number } {
+  const starts = events
+    .filter(e => e.type === 'period_start')
+    .map(e => parseDate(e.date))
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  const ends = events
+    .filter(e => e.type === 'period_end')
+    .map(e => parseDate(e.date))
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  if (starts.length === 0 || ends.length === 0) {
+    return { avg: defaultLength, count: 0 };
+  }
+
+  let totalDays = 0;
+  let count = 0;
+
+  // 为每个 start 找到最近的、在其之后的 end（且在下一个 start 之前）
+  for (let i = 0; i < starts.length; i++) {
+    const start = starts[i];
+    const nextStart = i + 1 < starts.length ? starts[i + 1] : null;
+
+    const matchedEnd = ends.find(end => {
+      const afterStart = end.getTime() >= start.getTime();
+      const beforeNextStart = !nextStart || end.getTime() < nextStart.getTime();
+      return afterStart && beforeNextStart;
+    });
+
+    if (matchedEnd) {
+      const diff = Math.ceil(
+        (matchedEnd.getTime() - start.getTime()) / MS_PER_DAY
+      ) + 1; // 含首尾两天
+      // 过滤异常值：<1天 或 >15天
+      if (diff >= 1 && diff <= 15) {
+        totalDays += diff;
+        count++;
+      }
+    }
+  }
+
+  return {
+    avg: count > 0 ? Math.round(totalDays / count) : defaultLength,
+    count,
+  };
+}
+
+/**
  * 计算下次经期预计日期
  * @param lastPeriodStart - 最近一次经期开始日期
  * @param cycleLength - 周期长度（天）

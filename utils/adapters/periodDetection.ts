@@ -3,7 +3,7 @@
  * 从连续的经期数据中识别周期的开始和结束
  */
 
-import { CycleEvent, ExternalPeriodDataEntry, UserSettings } from '../../types';
+import { CycleEvent, ExternalPeriodDataEntry } from '../../types';
 import { formatDate } from '../dateUtils';
 import { toAppDate } from './dateHelpers';
 import {

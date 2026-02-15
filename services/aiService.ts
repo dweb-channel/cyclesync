@@ -279,7 +279,7 @@ ${recentLogs || 'No records'}
       }
       console.warn('AI prediction validation failed', result);
       return null;
-    } catch (e) {
+    } catch {
       console.warn('Failed to parse GLM JSON', jsonStr);
       return null;
     }
