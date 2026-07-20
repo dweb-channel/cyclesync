@@ -4,20 +4,20 @@
 
 ## 项目概述
 
-CycleSync 是一款**隐私优先、AI 驱动**的 PWA 经期追踪应用。
+CycleSync 是一款**隐私优先、奇门预测与 AI 分析结合**的 PWA 经期追踪应用。
 
-**核心特点**：隐私优先 | AI 增强 | 离线可用 | 双语支持
+**核心特点**：奇门独立预测 | 本地走查与前瞻验收 | AI 健康分析 | 隐私优先 | 离线可用
 
 ## 技术栈
 
-| 类别 | 技术 | 版本 |
-|------|------|------|
-| 框架 | React | 19.2.3 |
-| 语言 | TypeScript | 5.8 |
-| 构建 | Vite | 6.2.0 |
-| PWA | vite-plugin-pwa | 1.2.0 |
-| 存储 | IndexedDB (idb) | 8.0.3 |
-| 测试 | Vitest | 4.0.16 |
+| 类别 | 技术            | 版本   |
+| ---- | --------------- | ------ |
+| 框架 | React           | 19.2.3 |
+| 语言 | TypeScript      | 5.8    |
+| 构建 | Vite            | 6.2.0  |
+| PWA  | vite-plugin-pwa | 1.2.0  |
+| 存储 | IndexedDB (idb) | 8.0.3  |
+| 测试 | Vitest          | 4.0.16 |
 
 ## 快速开始
 
@@ -36,10 +36,10 @@ npm test         # 运行测试
 │    Dashboard  |  Calendar  |  Settings          │
 ├─────────────────────────────────────────────────┤
 │              React Hooks 层                      │
-│  useSettings | useCycleData | useAiPrediction   │
+│  useCycleData | useQimenCycleAnalysis | useAI   │
 ├─────────────────────────────────────────────────┤
 │             Services 业务层                      │
-│      aiService | crypto | storage               │
+│      qimen | aiService | crypto | storage       │
 ├─────────────────────────────────────────────────┤
 │              Utils 工具层                        │
 │   dateUtils | cycleUtils | validation           │
@@ -52,7 +52,7 @@ npm test         # 运行测试
 /
 ├── components/    # React UI 组件
 ├── hooks/         # React Hooks（状态管理）
-├── services/      # 业务逻辑（AI、加密、存储）
+├── services/      # 业务逻辑（奇门预测、AI、加密、存储）
 ├── utils/         # 纯工具函数
 ├── constants/     # 常量定义
 └── types.ts       # 类型定义

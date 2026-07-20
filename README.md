@@ -2,7 +2,7 @@
 
 # CycleSync
 
-**智能经期追踪 | AI驱动预测 | 隐私优先**
+**智能经期追踪 | 奇门独立预测 | AI健康分析 | 隐私优先**
 
 [![Deploy](https://github.com/dweb-channel/cyclesync/actions/workflows/deploy.yml/badge.svg)](https://github.com/dweb-channel/cyclesync/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](https://opensource.org/licenses/MIT)
@@ -16,25 +16,40 @@
 
 ## 功能特性
 
+### 奇门经期预测
+
+- 以历史有效平均周期确定窄候选窗口，不依赖 AI 返回日期
+- 聚合每天十二时辰的奇门信号，避免固定时辰偏差
+- 使用本地历史记录执行嵌套走查、候选半径和个体权重校准
+- 转盘与飞盘使用不同布局，并分别以回测误差验证
+- 原预测日已过且仍未记录经期时，使用历史长周期执行晚到重估，不再每天机械预测“今天”
+- 晚到奇门权重只从更早的历史晚到样本校准，避免普通周期样本错配训练目标
+- 直接对照平均周期基线，不在未过门槛时宣称准确率已验证
+- 本地保存带模型版本的前瞻快照，下一次经期录入后自动结算真实误差
+
 ### AI 智能预测
+
 - 基于历史数据和症状信号综合分析
 - 识别 PMS 症状模式，提前预警
 - 自然语言表达预测结果（如"预计明天来"）
 - 提供个性化健康建议
 
 ### 周期追踪
+
 - 直观的日历视图
 - 记录经期、症状、心情
 - 自动计算周期长度和排卵期
 - 受孕窗口提示
 
 ### 隐私保护
+
 - **数据本地存储** - 所有数据保存在你的设备上
 - **API Key 加密** - 使用 AES-GCM 加密存储
 - **无服务器** - 纯前端应用，无数据上传
 - **开源透明** - 代码完全公开可审计
 
 ### 现代体验
+
 - PWA 支持，可安装到桌面
 - 离线可用
 - 响应式设计，适配手机和平板
@@ -85,15 +100,15 @@ CycleSync 使用 [智谱 AI](https://open.bigmodel.cn/) 提供智能预测功能
 
 ## 技术栈
 
-| 类别 | 技术 |
-|------|------|
+| 类别 | 技术                      |
+| ---- | ------------------------- |
 | 框架 | React 19 + TypeScript 5.8 |
-| 构建 | Vite 6 |
-| 样式 | Tailwind CSS |
-| 存储 | IndexedDB + LocalStorage |
-| AI | 智谱 GLM-4-Flash |
-| PWA | vite-plugin-pwa |
-| 加密 | Web Crypto API (AES-GCM) |
+| 构建 | Vite 6                    |
+| 样式 | Tailwind CSS              |
+| 存储 | IndexedDB + LocalStorage  |
+| AI   | 智谱 GLM-4-Flash          |
+| PWA  | vite-plugin-pwa           |
+| 加密 | Web Crypto API (AES-GCM)  |
 
 ---
 
@@ -133,6 +148,7 @@ cyclesync/
 ```
 
 **分析因素：**
+
 - 历史周期长度和规律性
 - PMS 症状信号（乳房胀痛、情绪波动等）
 - 心情变化趋势

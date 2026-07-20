@@ -3,12 +3,14 @@
  * 负责天盘、地盘、八门、九星、八神的排布
  */
 
+import { NINE_STARS, LUOSHU_FLY_PATH, PALACE_NAMES } from './constants';
+import type { Palace, Star, Gate, Spirit, QimenPalaceInfo, QimenPanStyle } from '../../types';
 import {
-  NINE_STARS,
-  LUOSHU_FLY_PATH,
-  PALACE_NAMES,
-} from './constants';
-import type { Palace, Star, Gate, Spirit, QimenPalaceInfo } from '../../types';
+  rotateEightGates,
+  rotateEightGods,
+  rotateNineStars,
+  rotatingPalace,
+} from './rotatingLayout';
 
 /**
  * 获取洛书九宫飞布下一个位置
@@ -17,7 +19,7 @@ import type { Palace, Star, Gate, Spirit, QimenPalaceInfo } from '../../types';
  * @returns 下一个宫位
  */
 function getNextPalace(current: number, forward: boolean): number {
-  const idx = LUOSHU_FLY_PATH.indexOf(current as typeof LUOSHU_FLY_PATH[number]);
+  const idx = LUOSHU_FLY_PATH.indexOf(current as (typeof LUOSHU_FLY_PATH)[number]);
   if (idx === -1) return current;
 
   if (forward) {
@@ -53,7 +55,7 @@ export function getDiPan(): Record<number, string> {
     2: '己', // 坤
     3: '庚', // 震
     4: '辛', // 巽
-    5: '',   // 中宫（天禽寄坤艮）
+    5: '', // 中宫（天禽寄坤艮）
     6: '壬', // 乾
     7: '癸', // 兑
     8: '丁', // 艮（乙寄此宫）
@@ -71,7 +73,7 @@ export function getDiPan(): Record<number, string> {
 export function flyTianPan(
   juNumber: number,
   isYangDun: boolean,
-  hourGan: string
+  hourGan: string,
 ): Record<number, string> {
   // 六仪三奇顺序：戊己庚辛壬癸丁丙乙
   const ganOrder = ['戊', '己', '庚', '辛', '壬', '癸', '丁', '丙', '乙'];
@@ -109,16 +111,16 @@ export function flyTianPan(
 export function getZhiFuStar(
   xunShou: string,
   juNumber: number,
-  isYangDun: boolean
+  isYangDun: boolean,
 ): { star: Star; palace: Palace } {
   // 旬首对应的六仪
   const xunToYi: Record<string, string> = {
-    '甲子': '戊',
-    '甲戌': '己',
-    '甲申': '庚',
-    '甲午': '辛',
-    '甲辰': '壬',
-    '甲寅': '癸',
+    甲子: '戊',
+    甲戌: '己',
+    甲申: '庚',
+    甲午: '辛',
+    甲辰: '壬',
+    甲寅: '癸',
   };
 
   const yi = xunToYi[xunShou] || '戊';
@@ -132,8 +134,15 @@ export function getZhiFuStar(
 
   // 九星对应关系
   const palaceToStar: Record<number, Star> = {
-    1: '天蓬', 2: '天芮', 3: '天冲', 4: '天辅',
-    5: '天禽', 6: '天心', 7: '天柱', 8: '天任', 9: '天英',
+    1: '天蓬',
+    2: '天芮',
+    3: '天冲',
+    4: '天辅',
+    5: '天禽',
+    6: '天心',
+    7: '天柱',
+    8: '天任',
+    9: '天英',
   };
 
   return {
@@ -152,16 +161,16 @@ export function getZhiFuStar(
 export function getZhiShiGate(
   xunShou: string,
   juNumber: number,
-  isYangDun: boolean
+  isYangDun: boolean,
 ): { gate: Gate; palace: Palace } {
   // 旬首对应的六仪
   const xunToYi: Record<string, string> = {
-    '甲子': '戊',
-    '甲戌': '己',
-    '甲申': '庚',
-    '甲午': '辛',
-    '甲辰': '壬',
-    '甲寅': '癸',
+    甲子: '戊',
+    甲戌: '己',
+    甲申: '庚',
+    甲午: '辛',
+    甲辰: '壬',
+    甲寅: '癸',
   };
 
   const yi = xunToYi[xunShou] || '戊';
@@ -172,8 +181,14 @@ export function getZhiShiGate(
 
   // 八门对应宫位
   const palaceToGate: Record<number, Gate> = {
-    1: '休门', 2: '死门', 3: '伤门', 4: '杜门',
-    6: '开门', 7: '惊门', 8: '生门', 9: '景门',
+    1: '休门',
+    2: '死门',
+    3: '伤门',
+    4: '杜门',
+    6: '开门',
+    7: '惊门',
+    8: '生门',
+    9: '景门',
   };
 
   // 中宫没有门，寄坤宫
@@ -197,7 +212,7 @@ export function flyNineStars(
   zhiFuStar: Star,
   zhiFuPalace: Palace,
   hourPalace: number,
-  isYangDun: boolean
+  isYangDun: boolean,
 ): Record<number, Star> {
   const result: Record<number, Star> = {};
   const stars = [...NINE_STARS];
@@ -227,7 +242,7 @@ export function flyEightGates(
   zhiShiGate: Gate,
   zhiShiPalace: Palace,
   hourPalace: number,
-  isYangDun: boolean
+  isYangDun: boolean,
 ): Record<number, Gate> {
   const result: Record<number, Gate> = {};
 
@@ -255,10 +270,7 @@ export function flyEightGates(
  * @param isYangDun 是否阳遁
  * @returns 八神分布
  */
-export function layoutEightGods(
-  zhiFuPalace: Palace,
-  isYangDun: boolean
-): Record<number, Spirit> {
+export function layoutEightGods(zhiFuPalace: Palace, isYangDun: boolean): Record<number, Spirit> {
   const result: Record<number, Spirit> = {};
   const gods: Spirit[] = ['值符', '腾蛇', '太阴', '六合', '白虎', '玄武', '九地', '九天'];
 
@@ -277,15 +289,15 @@ export function layoutEightGods(
 
 // 九宫对应地支（用于判断空亡）
 const PALACE_DIZHI: Record<number, string[]> = {
-  1: ['子'],          // 坎
-  2: ['未', '申'],    // 坤
-  3: ['卯'],          // 震
-  4: ['辰', '巳'],    // 巽
-  5: [],              // 中宫
-  6: ['戌', '亥'],    // 乾
-  7: ['酉'],          // 兑
-  8: ['丑', '寅'],    // 艮
-  9: ['午'],          // 离
+  1: ['子'], // 坎
+  2: ['未', '申'], // 坤
+  3: ['卯'], // 震
+  4: ['辰', '巳'], // 巽
+  5: [], // 中宫
+  6: ['戌', '亥'], // 乾
+  7: ['酉'], // 兑
+  8: ['丑', '寅'], // 艮
+  9: ['午'], // 离
 };
 
 export interface GeneratePalacesResult {
@@ -302,7 +314,8 @@ export function generatePalaces(
   isYangDun: boolean,
   hourGan: string,
   xunShou: string,
-  kongWang: string[] = []
+  kongWang: string[] = [],
+  panStyle: QimenPanStyle = '转盘',
 ): GeneratePalacesResult {
   const diPan = getDiPan();
   const tianPan = flyTianPan(juNumber, isYangDun, hourGan);
@@ -313,16 +326,30 @@ export function generatePalaces(
   // 时干落宫
   const hourPalace = Object.entries(tianPan).find(([_, gan]) => gan === hourGan)?.[0] || juNumber;
 
-  const stars = flyNineStars(zhiFu.star, zhiFu.palace, Number(hourPalace), isYangDun);
-  const gates = flyEightGates(zhiShi.gate, zhiShi.palace, Number(hourPalace), isYangDun);
-  const spirits = layoutEightGods(zhiFu.palace, isYangDun);
+  const stars =
+    panStyle === '转盘'
+      ? rotateNineStars(zhiFu.star, Number(hourPalace), isYangDun)
+      : flyNineStars(zhiFu.star, zhiFu.palace, Number(hourPalace), isYangDun);
+  const gates =
+    panStyle === '转盘'
+      ? rotateEightGates(zhiShi.gate, Number(hourPalace), isYangDun)
+      : flyEightGates(zhiShi.gate, zhiShi.palace, Number(hourPalace), isYangDun);
+  const spirits =
+    panStyle === '转盘'
+      ? rotateEightGods(Number(hourPalace), isYangDun)
+      : layoutEightGods(zhiFu.palace, isYangDun);
+
+  const displayedZhiFu =
+    panStyle === '转盘' ? { ...zhiFu, palace: rotatingPalace(Number(hourPalace)) } : zhiFu;
+  const displayedZhiShi =
+    panStyle === '转盘' ? { ...zhiShi, palace: rotatingPalace(Number(hourPalace)) } : zhiShi;
 
   const palaces: QimenPalaceInfo[] = [];
 
   for (let i = 1; i <= 9; i++) {
     const palace = i as Palace;
     const palaceDizhi = PALACE_DIZHI[i] || [];
-    const isEmpty = palaceDizhi.some(dz => kongWang.includes(dz));
+    const isEmpty = palaceDizhi.some((dz) => kongWang.includes(dz));
 
     palaces.push({
       palace,
@@ -337,5 +364,5 @@ export function generatePalaces(
     });
   }
 
-  return { palaces, zhiFu, zhiShi };
+  return { palaces, zhiFu: displayedZhiFu, zhiShi: displayedZhiShi };
 }

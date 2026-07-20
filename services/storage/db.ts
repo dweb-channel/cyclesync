@@ -1,8 +1,9 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { CycleEvent, UserSettings } from '../../types';
+import type { QimenPredictionSnapshot } from '../qimen/predictionLedger';
 
 const DB_NAME = 'cyclesync-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 interface CycleSyncDB extends DBSchema {
   events: {
@@ -21,6 +22,11 @@ interface CycleSyncDB extends DBSchema {
       iv: number[];
       ciphertext: number[];
     };
+  };
+  qimenPredictionSnapshots: {
+    key: string;
+    value: QimenPredictionSnapshot;
+    indexes: { 'by-status': QimenPredictionSnapshot['status']; 'by-cycle': string };
   };
 }
 
@@ -46,6 +52,14 @@ export async function getDB(): Promise<IDBPDatabase<CycleSyncDB>> {
       // Secrets store (for encrypted API key)
       if (!db.objectStoreNames.contains('secrets')) {
         db.createObjectStore('secrets');
+      }
+
+      if (!db.objectStoreNames.contains('qimenPredictionSnapshots')) {
+        const snapshotStore = db.createObjectStore('qimenPredictionSnapshots', {
+          keyPath: 'id',
+        });
+        snapshotStore.createIndex('by-status', 'status');
+        snapshotStore.createIndex('by-cycle', 'lastPeriodStart');
       }
     },
   });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QimenInsightCard } from './QimenInsightCard';
 import { QimenHealthInsight, QimenChart } from '../../types';
@@ -48,25 +48,13 @@ describe('QimenInsightCard', () => {
 
   describe('Loading state', () => {
     it('should show loading spinner when isLoading is true', () => {
-      render(
-        <QimenInsightCard
-          isLoading={true}
-          language="zh"
-          onViewDetail={mockOnViewDetail}
-        />
-      );
+      render(<QimenInsightCard isLoading={true} language="zh" onViewDetail={mockOnViewDetail} />);
 
       expect(screen.getByText('正在排盘计算...')).toBeInTheDocument();
     });
 
     it('should show English loading text', () => {
-      render(
-        <QimenInsightCard
-          isLoading={true}
-          language="en"
-          onViewDetail={mockOnViewDetail}
-        />
-      );
+      render(<QimenInsightCard isLoading={true} language="en" onViewDetail={mockOnViewDetail} />);
 
       expect(screen.getByText('Calculating Qimen chart...')).toBeInTheDocument();
     });
@@ -75,11 +63,7 @@ describe('QimenInsightCard', () => {
   describe('No data state', () => {
     it('should return null when no insight and not loading', () => {
       const { container } = render(
-        <QimenInsightCard
-          isLoading={false}
-          language="zh"
-          onViewDetail={mockOnViewDetail}
-        />
+        <QimenInsightCard isLoading={false} language="zh" onViewDetail={mockOnViewDetail} />,
       );
 
       expect(container.firstChild).toBeNull();
@@ -94,7 +78,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText(mockInsight.summary)).toBeInTheDocument();
@@ -107,7 +91,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText(mockInsight.recommendations[0])).toBeInTheDocument();
@@ -120,7 +104,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText(mockInsight.disclaimer)).toBeInTheDocument();
@@ -133,7 +117,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByText('查看详情'));
@@ -149,7 +133,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('吉')).toBeInTheDocument();
@@ -162,7 +146,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="en"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('Auspicious')).toBeInTheDocument();
@@ -175,7 +159,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('平')).toBeInTheDocument();
@@ -188,7 +172,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('慎')).toBeInTheDocument();
@@ -204,7 +188,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('开门')).toBeInTheDocument();
@@ -218,7 +202,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('天心')).toBeInTheDocument();
@@ -232,7 +216,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('值符')).toBeInTheDocument();
@@ -247,7 +231,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="zh"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('奇门健康运势')).toBeInTheDocument();
@@ -260,7 +244,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="en"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('Qimen Health Insight')).toBeInTheDocument();
@@ -273,7 +257,7 @@ describe('QimenInsightCard', () => {
           isLoading={false}
           language="en"
           onViewDetail={mockOnViewDetail}
-        />
+        />,
       );
 
       expect(screen.getByText('View Details')).toBeInTheDocument();

@@ -1,14 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QimenDetailModal } from './QimenDetailModal';
-import {
-  QimenChart,
-  QimenHealthInsight,
-  QimenAuspiciousTime,
-  QimenPalaceInfo,
-} from '../../types';
+import { QimenChart, QimenHealthInsight, QimenAuspiciousTime, QimenPalaceInfo } from '../../types';
 
-const createMockPalace = (palace: number, overrides?: Partial<QimenPalaceInfo>): QimenPalaceInfo => ({
+const createMockPalace = (
+  palace: number,
+  overrides?: Partial<QimenPalaceInfo>,
+): QimenPalaceInfo => ({
   palace: palace as QimenPalaceInfo['palace'],
   palaceName: ['坎', '坤', '震', '巽', '中', '乾', '兑', '艮', '离'][palace - 1],
   earthStem: '戊',
@@ -85,11 +83,7 @@ describe('QimenDetailModal', () => {
   describe('Modal visibility', () => {
     it('should not render when isOpen is false', () => {
       const { container } = render(
-        <QimenDetailModal
-          isOpen={false}
-          onClose={mockOnClose}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={false} onClose={mockOnClose} language="zh" />,
       );
 
       expect(container.firstChild).toBeNull();
@@ -97,12 +91,7 @@ describe('QimenDetailModal', () => {
 
     it('should render when isOpen is true', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('奇门遁甲详解')).toBeInTheDocument();
@@ -111,25 +100,13 @@ describe('QimenDetailModal', () => {
 
   describe('No data state', () => {
     it('should show no data message when chart and insight are missing', () => {
-      render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          language="zh"
-        />
-      );
+      render(<QimenDetailModal isOpen={true} onClose={mockOnClose} language="zh" />);
 
       expect(screen.getByText('暂无数据')).toBeInTheDocument();
     });
 
     it('should show English no data message', () => {
-      render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          language="en"
-        />
-      );
+      render(<QimenDetailModal isOpen={true} onClose={mockOnClose} language="en" />);
 
       expect(screen.getByText('No data available')).toBeInTheDocument();
     });
@@ -138,12 +115,7 @@ describe('QimenDetailModal', () => {
   describe('Chart basic info', () => {
     it('should display yin/yang and ju number', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('阳遁 7局')).toBeInTheDocument();
@@ -151,12 +123,7 @@ describe('QimenDetailModal', () => {
 
     it('should display ganZhi info', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('乙巳 戊子 甲午 己巳')).toBeInTheDocument();
@@ -164,12 +131,7 @@ describe('QimenDetailModal', () => {
 
     it('should display kongWang', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('戌、亥')).toBeInTheDocument();
@@ -179,12 +141,7 @@ describe('QimenDetailModal', () => {
   describe('Nine palace grid', () => {
     it('should render 9 palace cells', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       // Check that palace heaven/earth stems are displayed
@@ -194,12 +151,7 @@ describe('QimenDetailModal', () => {
 
     it('should display palace section title', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('九宫盘')).toBeInTheDocument();
@@ -209,12 +161,7 @@ describe('QimenDetailModal', () => {
   describe('Pattern analysis', () => {
     it('should display pattern names', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('青龙返首')).toBeInTheDocument();
@@ -223,12 +170,7 @@ describe('QimenDetailModal', () => {
 
     it('should display pattern descriptions', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('吉格，利于行事')).toBeInTheDocument();
@@ -237,12 +179,7 @@ describe('QimenDetailModal', () => {
 
     it('should show good/bad labels for patterns', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('(吉)')).toBeInTheDocument();
@@ -258,7 +195,7 @@ describe('QimenDetailModal', () => {
           onClose={mockOnClose}
           insight={mockInsight}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('心肺功能较强')).toBeInTheDocument();
@@ -272,7 +209,7 @@ describe('QimenDetailModal', () => {
           onClose={mockOnClose}
           insight={mockInsight}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('建议早起锻炼')).toBeInTheDocument();
@@ -290,7 +227,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           auspiciousTimes={mockAuspiciousTimes}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('2026-01-03 09:00-11:00')).toBeInTheDocument();
@@ -305,7 +242,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           auspiciousTimes={mockAuspiciousTimes}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('优')).toBeInTheDocument();
@@ -322,7 +259,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           auspiciousTimes={mockAuspiciousTimes}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('开门临值符、天心星得位')).toBeInTheDocument();
@@ -336,7 +273,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           auspiciousTimes={mockAuspiciousTimes}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText(/避免西南方/)).toBeInTheDocument();
@@ -350,7 +287,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           auspiciousTimes={mockAuspiciousTimes}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('养生择日')).toBeInTheDocument();
@@ -361,12 +298,7 @@ describe('QimenDetailModal', () => {
   describe('Close functionality', () => {
     it('should call onClose when close button clicked', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       fireEvent.click(screen.getByText('关闭'));
@@ -375,17 +307,12 @@ describe('QimenDetailModal', () => {
 
     it('should call onClose when X button clicked', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       // Find the X button by its parent button role
       const closeButtons = screen.getAllByRole('button');
-      const xButton = closeButtons.find(btn => btn.querySelector('svg.lucide-x'));
+      const xButton = closeButtons.find((btn) => btn.querySelector('svg.lucide-x'));
       if (xButton) {
         fireEvent.click(xButton);
         expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -396,12 +323,7 @@ describe('QimenDetailModal', () => {
   describe('Internationalization', () => {
     it('should show English title', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="en"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="en" />,
       );
 
       expect(screen.getByText('Qimen Dunjia Analysis')).toBeInTheDocument();
@@ -409,12 +331,7 @@ describe('QimenDetailModal', () => {
 
     it('should show English close button', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="en"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="en" />,
       );
 
       expect(screen.getByText('Close')).toBeInTheDocument();
@@ -428,7 +345,7 @@ describe('QimenDetailModal', () => {
           chart={mockChart}
           insight={mockInsight}
           language="en"
-        />
+        />,
       );
 
       expect(screen.getByText('Chart Info')).toBeInTheDocument();
@@ -446,7 +363,7 @@ describe('QimenDetailModal', () => {
           onClose={mockOnClose}
           insight={mockInsight}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText(mockInsight.disclaimer)).toBeInTheDocument();
@@ -454,12 +371,7 @@ describe('QimenDetailModal', () => {
 
     it('should show default disclaimer when no insight', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="zh"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="zh" />,
       );
 
       expect(screen.getByText('仅供参考，非医疗建议。')).toBeInTheDocument();
@@ -467,12 +379,7 @@ describe('QimenDetailModal', () => {
 
     it('should show English default disclaimer', () => {
       render(
-        <QimenDetailModal
-          isOpen={true}
-          onClose={mockOnClose}
-          chart={mockChart}
-          language="en"
-        />
+        <QimenDetailModal isOpen={true} onClose={mockOnClose} chart={mockChart} language="en" />,
       );
 
       expect(screen.getByText('For reference only, not medical advice.')).toBeInTheDocument();

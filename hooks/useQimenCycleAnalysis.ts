@@ -1,49 +1,86 @@
 import { useState, useEffect, useMemo } from 'react';
-import { QimenSettings } from '../types';
-import { scanMenstruationIndicators, ScanResult } from '../services/qimen';
+import { CycleEvent, QimenSettings } from '../types';
+import { predictQimenCycle, QimenCycleResult } from '../services/qimen';
+import { syncQimenPredictionLedger } from '../services/storage';
+import { formatDate } from '../utils/dateUtils';
 
 interface UseQimenCycleAnalysisReturn {
-  scanResult: ScanResult | undefined;
+  scanResult: QimenCycleResult | undefined;
   isLoading: boolean;
 }
 
 /**
  * 奇门气血分析 hook
- * 基于 AI 预测的下次经期日期，调用分层门槛制扫描
+ * 基于月经历史执行独立奇门经期预测
  */
 export function useQimenCycleAnalysis(
-  nextPeriodDate: string | undefined,
+  events: CycleEvent[],
   qimenSettings: QimenSettings,
 ): UseQimenCycleAnalysisReturn {
-  const [scanResult, setScanResult] = useState<ScanResult | undefined>();
+  const [scanResult, setScanResult] = useState<QimenCycleResult | undefined>();
   const [isLoading, setIsLoading] = useState(false);
 
-  // 稳定化日期字符串，避免不必要的重算
-  const dateKey = useMemo(() => {
-    if (!nextPeriodDate || !qimenSettings.enabled) return null;
-    return nextPeriodDate;
-  }, [nextPeriodDate, qimenSettings.enabled]);
+  // 只使用会影响奇门预测的月经开始日期作为输入指纹。
+  const periodStartKey = useMemo(
+    () =>
+      events
+        .filter((event) => event.type === 'period_start')
+        .map((event) => event.date)
+        .sort()
+        .join('|'),
+    [events],
+  );
+  const periodStarts = useMemo(
+    () => (periodStartKey ? periodStartKey.split('|') : []),
+    [periodStartKey],
+  );
+  const dateKey = qimenSettings.enabled ? periodStartKey : null;
+
+  const predictionEvents = useMemo<CycleEvent[]>(
+    () =>
+      dateKey
+        ? dateKey.split('|').map((date, index) => ({
+            id: `qimen-period-${index}`,
+            date,
+            type: 'period_start',
+          }))
+        : [],
+    [dateKey],
+  );
 
   useEffect(() => {
     if (!dateKey) {
       setScanResult(undefined);
+      setIsLoading(false);
+      void syncQimenPredictionLedger({ periodStarts }).catch((error) => {
+        console.warn('Failed to settle Qimen prediction ledger:', error);
+      });
       return;
     }
 
     setIsLoading(true);
-    try {
-      const result = scanMenstruationIndicators(
-        new Date(dateKey),
-        7,
-        qimenSettings.panStyle,
-      );
-      setScanResult(result);
-    } catch {
-      setScanResult(undefined);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [dateKey, qimenSettings.panStyle]);
+    const timer = window.setTimeout(() => {
+      try {
+        const result = predictQimenCycle(predictionEvents, qimenSettings.panStyle) ?? undefined;
+        setScanResult(result);
+        const prediction = result && 'predictedDate' in result ? result : undefined;
+        void syncQimenPredictionLedger({
+          prediction,
+          panStyle: prediction ? qimenSettings.panStyle : undefined,
+          periodStarts,
+          generatedDate: prediction ? formatDate(new Date()) : undefined,
+        }).catch((error) => {
+          console.warn('Failed to sync Qimen prediction ledger:', error);
+        });
+      } catch {
+        setScanResult(undefined);
+      } finally {
+        setIsLoading(false);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [dateKey, periodStarts, predictionEvents, qimenSettings.panStyle]);
 
   return { scanResult, isLoading };
 }

@@ -21,6 +21,11 @@ export * from './layout';
 // 经期气血分析导出
 export * from './cycleAnalysis';
 
+// 奇门经期预测导出
+export * from './cycleIndicators';
+export * from './dailyFeatures';
+export * from './cyclePrediction';
+
 import { QimenChart, QimenHealthInsight, QimenAuspiciousTime, QimenPanStyle } from '../../types';
 import { getQimenCalculation } from './calculator';
 import { generatePalaces } from './layout';
@@ -30,10 +35,7 @@ import { analyzeHealth, batchAnalyzeHealth } from './healthAnalysis';
 /**
  * 生成奇门盘
  */
-export function generateChart(
-  date: Date,
-  panStyle: QimenPanStyle = '转盘'
-): QimenChart {
+export function generateChart(date: Date, panStyle: QimenPanStyle = '转盘'): QimenChart {
   const calc = getQimenCalculation(date, panStyle);
   const isYangDun = calc.juInfo.yinYang === '阳遁';
 
@@ -43,7 +45,8 @@ export function generateChart(
     isYangDun,
     calc.ganZhi.hourGan,
     calc.xunInfo.xunShou,
-    calc.xunInfo.kongWang
+    calc.xunInfo.kongWang,
+    panStyle,
   );
 
   return {
@@ -73,7 +76,7 @@ export function generateChart(
 export function getHealthInsight(
   date: Date,
   panStyle: QimenPanStyle = '转盘',
-  language: 'zh' | 'en' = 'zh'
+  language: 'zh' | 'en' = 'zh',
 ): QimenHealthInsight {
   const chart = generateChart(date, panStyle);
   return analyzeHealth(chart, language);
@@ -86,7 +89,7 @@ export function findAuspiciousTimes(
   startDate: Date,
   days: number = 7,
   panStyle: QimenPanStyle = '转盘',
-  language: 'zh' | 'en' = 'zh'
+  language: 'zh' | 'en' = 'zh',
 ): QimenAuspiciousTime[] {
   const results: QimenAuspiciousTime[] = [];
 
@@ -116,18 +119,14 @@ export function findAuspiciousTimes(
           score,
           rating,
           reasons: insight.details.slice(0, 2),
-          cautions: insight.overallRating === 'neutral'
-            ? [insight.recommendations[0] || '']
-            : [],
+          cautions: insight.overallRating === 'neutral' ? [insight.recommendations[0] || ''] : [],
         });
       }
     }
   }
 
   // 按评分排序，取前10个
-  return results
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
+  return results.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
 /**

@@ -1,251 +1,216 @@
-import React, { useState } from 'react';
-import { Activity, Loader2, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
-import { Language } from '../../types';
-import { ScanResult, DailyScan } from '../../services/qimen';
+import React from 'react';
+import { Activity, CalendarClock, Loader2 } from 'lucide-react';
+import type { Language } from '../../types';
+import type { QimenCyclePrediction, QimenCycleResult, ScoredQimenDay } from '../../services/qimen';
 
 interface QimenCycleCardProps {
-  scanResult?: ScanResult;
+  scanResult?: QimenCycleResult;
   isLoading: boolean;
   language: Language;
 }
 
-const text = {
-  en: {
-    title: 'Qimen Cycle Analysis',
-    subtitle: 'Traditional culture reference',
-    loading: 'Scanning cycle indicators...',
-    noData: 'No prediction available',
-    summary: 'Summary',
-    peak: 'Peak',
-    score: 'Score',
-    details: 'Matched Indicators',
-    disclaimer: 'For traditional culture reference only. Not medical advice.',
-    signalStrong: 'Strong',
-    signalModerate: 'Moderate',
-    signalWeak: 'Weak',
-    signalNone: 'None',
-    weakSignal: 'Weak signal',
-    experimental: 'Experimental',
-  },
+const copy = {
   zh: {
-    title: '奇门气血分析',
+    title: '奇门经期预测',
     subtitle: '传统文化参考',
-    loading: '正在扫描气血指标...',
-    noData: '暂无预测数据',
-    summary: '综合分析',
-    peak: '高峰',
-    score: '评分',
-    details: '命中指标',
-    disclaimer: '仅供传统文化参考，不构成医学建议。',
-    signalStrong: '强',
-    signalModerate: '中',
-    signalWeak: '弱',
-    signalNone: '无',
-    weakSignal: '弱信号',
+    loading: '正在聚合十二时辰...',
+    expected: '奇门预测',
+    lateReforecast: '晚到重估',
+    range: '主峰范围',
+    score: '峰值评分',
+    samples: '完整周期',
+    insufficient: '数据不足',
     experimental: '实验性',
+    validated: '已验证',
+    mae: '走查平均误差',
+    baselineMae: '周期基线',
+    lateMae: '晚到误差',
+    originalForecast: '原预测',
+    overdue: '预测范围已过期',
+    overdueHelp: '最近一次记录已超过 60 天，请记录新的月经开始日。',
+    noSignal: '暂未发现奇门主峰',
+    noSignalHelp: '候选日期未形成可用信号，本次不输出强行预测。',
+    disclaimer: '奇门结果仅供传统文化参考，不构成医学建议。',
+  },
+  en: {
+    title: 'Qimen Period Forecast',
+    subtitle: 'Traditional culture reference',
+    loading: 'Aggregating twelve time periods...',
+    expected: 'Qimen forecast',
+    lateReforecast: 'Late-cycle reforecast',
+    range: 'Peak range',
+    score: 'Peak score',
+    samples: 'Complete cycles',
+    insufficient: 'Insufficient data',
+    experimental: 'Experimental',
+    validated: 'Validated',
+    mae: 'Walk-forward mean error',
+    baselineMae: 'Cycle baseline',
+    lateMae: 'Late-cycle error',
+    originalForecast: 'Original forecast',
+    overdue: 'Forecast range expired',
+    overdueHelp: 'The latest record is over 60 days old. Log a new period start date.',
+    noSignal: 'No Qimen peak found',
+    noSignalHelp: 'No usable signal formed in the candidate range, so no forced date is shown.',
+    disclaimer: 'For traditional culture reference only. Not medical advice.',
   },
 };
 
-const signalColors: Record<DailyScan['signalStrength'], string> = {
-  strong: 'bg-rose-400',
-  moderate: 'bg-amber-400',
-  weak: 'bg-gray-300',
-  none: 'bg-gray-100',
+const confidenceClasses: Record<QimenCyclePrediction['confidence'], string> = {
+  insufficient: 'bg-gray-100 text-gray-600',
+  experimental: 'bg-amber-100 text-amber-700',
+  validated: 'bg-emerald-100 text-emerald-700',
 };
 
-const signalBarHeight: Record<DailyScan['signalStrength'], string> = {
-  strong: 'h-8',
-  moderate: 'h-5',
-  weak: 'h-3',
-  none: 'h-1',
-};
+function barClass(day: ScoredQimenDay, maxScore: number): string {
+  if (day.isPeak) return 'h-9 bg-rose-400 ring-1 ring-rose-500';
+  const ratio = maxScore > 0 ? day.score / maxScore : 0;
+  if (ratio >= 0.65) return 'h-6 bg-amber-300';
+  if (ratio >= 0.35) return 'h-4 bg-gray-300';
+  return 'h-2 bg-gray-100';
+}
+
+function shortDate(date: string): string {
+  const [, month, day] = date.split('-');
+  return `${Number(month)}/${Number(day)}`;
+}
 
 export const QimenCycleCard: React.FC<QimenCycleCardProps> = ({
   scanResult,
   isLoading,
   language,
 }) => {
-  const t = text[language];
-  const [expandedDay, setExpandedDay] = useState<string | null>(null);
+  const text = copy[language];
 
   if (isLoading) {
     return (
-      <div className="bg-gradient-to-r from-rose-50 to-white p-4 rounded-2xl shadow-sm border border-rose-100 flex items-center justify-center gap-3">
-        <Loader2 className="w-4 h-4 text-rose-500 animate-spin" />
-        <span className="text-xs text-rose-600 font-medium">{t.loading}</span>
+      <div className="flex items-center justify-center gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-4 shadow-sm">
+        <Loader2 className="h-4 w-4 animate-spin text-rose-500" />
+        <span className="text-xs font-medium text-rose-600">{text.loading}</span>
       </div>
     );
   }
-
   if (!scanResult) return null;
 
-  const { days, summary } = scanResult;
+  if ('status' in scanResult) {
+    const isOverdue = scanResult.status === 'overdue';
+    return (
+      <section
+        className="rounded-2xl border border-amber-100 bg-amber-50 p-4 shadow-sm"
+        aria-live="polite"
+      >
+        <div className="flex items-start gap-3">
+          <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div>
+            <h3 className="text-sm font-bold text-gray-800">
+              {isOverdue ? text.overdue : text.noSignal}
+            </h3>
+            <p className="mt-1 text-xs text-gray-600">
+              {isOverdue ? text.overdueHelp : text.noSignalHelp}
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-center text-[10px] text-gray-400">{text.disclaimer}</p>
+      </section>
+    );
+  }
 
-  const toggleDay = (date: string) => {
-    setExpandedDay(expandedDay === date ? null : date);
-  };
-
-  // 格式化日期显示：MM/DD
-  const formatShortDate = (dateStr: string) => {
-    const parts = dateStr.split('-');
-    return `${parseInt(parts[1])}/${parseInt(parts[2])}`;
-  };
+  const confidenceLabel = text[scanResult.confidence];
+  const isLateReforecast = scanResult.mode === 'late-reforecast';
+  const displayedMetrics = isLateReforecast ? scanResult.lateMetrics : scanResult.metrics;
+  const maxScore = Math.max(...scanResult.days.map((day) => day.score), scanResult.score);
+  const range =
+    scanResult.rangeStart === scanResult.rangeEnd
+      ? scanResult.rangeStart
+      : `${scanResult.rangeStart} 至 ${scanResult.rangeEnd}`;
 
   return (
-    <div className="bg-gradient-to-br from-rose-50 to-white p-4 rounded-2xl shadow-sm border border-rose-100 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <Activity className="absolute top-2 right-2 w-16 h-16 text-rose-100 -z-0 opacity-30" />
-
-      <div className="relative z-10">
-        {/* 标题栏 */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-rose-500" />
-            <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
-              {t.title}
-            </h3>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-100 text-rose-600">
-              {t.experimental}
-            </span>
-            <span className="text-[10px] text-gray-400">{t.subtitle}</span>
-          </div>
+    <section
+      className="rounded-2xl border border-rose-100 bg-white p-4 shadow-sm"
+      aria-labelledby="qimen-cycle-title"
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Activity className="h-4 w-4 shrink-0 text-rose-500" />
+          <h3 id="qimen-cycle-title" className="text-sm font-bold text-gray-800">
+            {text.title}
+          </h3>
         </div>
-
-        {/* 评分色带 */}
-        <div className="mb-3">
-          <div className="flex items-end gap-0.5 h-10">
-            {days.map((day) => (
-              <button
-                key={day.date}
-                onClick={() => toggleDay(day.date)}
-                className={`flex-1 rounded-t transition-all ${
-                  signalBarHeight[day.signalStrength]
-                } ${
-                  day.tier0Met
-                    ? signalColors[day.signalStrength]
-                    : 'bg-gray-100'
-                } ${
-                  day.isPeak ? 'ring-1 ring-rose-500 ring-offset-1' : ''
-                } ${
-                  expandedDay === day.date ? 'opacity-100' : 'opacity-80 hover:opacity-100'
-                } ${
-                  !day.tier0Met ? 'opacity-40' : ''
-                }`}
-                title={`${day.date}: ${day.score}`}
-              />
-            ))}
-          </div>
-          {/* 日期标签 */}
-          <div className="flex gap-0.5 mt-1">
-            {days.map((day) => (
-              <div
-                key={day.date}
-                className={`flex-1 text-center text-[9px] ${
-                  day.isPeak ? 'text-rose-600 font-bold' : 'text-gray-400'
-                }`}
-              >
-                {formatShortDate(day.date)}
-              </div>
-            ))}
-          </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`px-2 py-1 text-[10px] font-semibold ${confidenceClasses[scanResult.confidence]}`}
+          >
+            {confidenceLabel}
+          </span>
+          <span className="text-[10px] text-gray-400">{text.subtitle}</span>
         </div>
+      </div>
 
-        {/* 展开的日详情 */}
-        {expandedDay && (() => {
-          const day = days.find((d) => d.date === expandedDay);
-          if (!day) return null;
-          return (
-            <div className="mb-3 p-3 bg-white/80 rounded-xl border border-gray-100 animate-fade-in">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-gray-800">
-                    {day.date}
-                  </span>
-                  {day.isPeak && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-600">
-                      {t.peak}
-                    </span>
-                  )}
-                  {!day.tier0Met && day.score > 0 && (
-                    <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500">
-                      <AlertTriangle className="w-3 h-3" />
-                      {t.weakSignal}
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs text-gray-500">
-                  {t.score}: {day.score}
-                </span>
-              </div>
-
-              {/* 解读 */}
-              <p className="text-xs text-gray-600 mb-2">{day.interpretation}</p>
-
-              {/* 命中指标 */}
-              {day.matchedIndicators.length > 0 && (
-                <div>
-                  <p className="text-[10px] text-gray-400 mb-1">{t.details}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {day.matchedIndicators.map((ind) => (
-                      <span
-                        key={ind.id}
-                        className={`px-1.5 py-0.5 rounded text-[10px] ${
-                          ind.tier <= 1
-                            ? 'bg-rose-50 text-rose-700 font-medium'
-                            : 'bg-gray-50 text-gray-600'
-                        }`}
-                        title={ind.description}
-                      >
-                        {ind.name} +{ind.points}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={() => setExpandedDay(null)}
-                className="mt-2 flex items-center gap-1 text-[10px] text-gray-400 hover:text-gray-600"
-              >
-                <ChevronUp className="w-3 h-3" />
-              </button>
-            </div>
-          );
-        })()}
-
-        {/* 摘要 */}
-        <div className="p-2 bg-white/60 rounded-lg border border-gray-100 mb-3">
+      <div className="mb-3 flex items-center gap-3 border-l-4 border-rose-400 bg-rose-50 p-3">
+        <CalendarClock className="h-5 w-5 shrink-0 text-rose-500" />
+        <div className="min-w-0">
+          <p className="text-[10px] text-gray-500">
+            {isLateReforecast ? text.lateReforecast : text.expected}
+          </p>
+          <p className="text-xl font-bold text-rose-600">{scanResult.predictedDate}</p>
           <p className="text-xs text-gray-600">
-            <span className="font-medium text-gray-700">{t.summary}: </span>
-            {summary}
+            {text.range}：{range}
           </p>
         </div>
+      </div>
 
-        {/* 图例 */}
-        <div className="flex items-center gap-3 mb-3">
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-rose-400" />
-            <span className="text-[10px] text-gray-400">{t.signalStrong}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-amber-400" />
-            <span className="text-[10px] text-gray-400">{t.signalModerate}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-gray-300" />
-            <span className="text-[10px] text-gray-400">{t.signalWeak}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-gray-100 border border-gray-200" />
-            <span className="text-[10px] text-gray-400">{t.signalNone}</span>
+      {scanResult.days.length > 0 && (
+        <div className="mb-3 overflow-x-auto pb-1">
+          <div className="grid min-w-[420px] grid-cols-[repeat(15,minmax(0,1fr))] items-end gap-1">
+            {scanResult.days.map((day) => (
+              <div
+                key={day.date}
+                className="flex h-14 flex-col items-center justify-end gap-1"
+                title={`${day.date}: ${day.score.toFixed(1)}`}
+              >
+                <div className={`w-full ${barClass(day, maxScore)}`} />
+                <span
+                  className={`text-[9px] ${day.isPeak ? 'font-bold text-rose-600' : 'text-gray-400'}`}
+                >
+                  {shortDate(day.date)}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
+      )}
 
-        {/* 免责声明 */}
-        <p className="text-[10px] text-gray-400 text-center">{t.disclaimer}</p>
+      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+        <div className="border border-gray-100 p-2">
+          <span className="block text-[10px] text-gray-400">{text.score}</span>
+          <strong className="text-gray-700">{scanResult.score.toFixed(1)}</strong>
+        </div>
+        <div className="border border-gray-100 p-2">
+          <span className="block text-[10px] text-gray-400">{text.samples}</span>
+          <strong className="text-gray-700">{scanResult.sampleCycles}</strong>
+        </div>
+        {displayedMetrics && (
+          <div className="col-span-2 border border-gray-100 p-2 sm:col-span-1">
+            <span className="block text-[10px] text-gray-400">{text.mae}</span>
+            <strong className="text-gray-700">
+              {isLateReforecast
+                ? language === 'zh'
+                  ? `${text.lateMae} ${displayedMetrics.qimenMae.toFixed(1)} 天`
+                  : `${text.lateMae} ${displayedMetrics.qimenMae.toFixed(1)} days`
+                : language === 'zh'
+                  ? `平均误差 ${displayedMetrics.qimenMae.toFixed(1)} 天`
+                  : `${displayedMetrics.qimenMae.toFixed(1)} days`}
+            </strong>
+            <span className="mt-0.5 block text-[10px] text-gray-500">
+              {language === 'zh'
+                ? `${isLateReforecast ? text.originalForecast : text.baselineMae} ${displayedMetrics.baselineMae.toFixed(1)} 天`
+                : `${isLateReforecast ? text.originalForecast : text.baselineMae} ${displayedMetrics.baselineMae.toFixed(1)} days`}
+            </span>
+          </div>
+        )}
       </div>
-    </div>
+
+      <p className="mt-3 text-center text-[10px] text-gray-400">{text.disclaimer}</p>
+    </section>
   );
 };

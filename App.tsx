@@ -20,7 +20,7 @@ import { useServiceWorker } from './hooks/useServiceWorker';
 
 import { formatDate, addDays } from './utils/dateUtils';
 import { CycleEvent } from './types';
-import { runMigrationIfNeeded } from './services/storage';
+import { clearQimenPredictionSnapshots, runMigrationIfNeeded } from './services/storage';
 
 type ViewType = 'dashboard' | 'calendar' | 'settings';
 
@@ -30,8 +30,8 @@ const INITIAL_EVENTS: CycleEvent[] = [
   {
     id: '1',
     date: formatDate(addDays(TODAY, -10)),
-    type: 'period_start'
-  }
+    type: 'period_start',
+  },
 ];
 
 export default function App() {
@@ -57,19 +57,37 @@ export default function App() {
   // 使用自定义 Hooks 管理状态 - 遵循 SRP
   const { settings, updateSettings, resetSettings } = useSettings();
   const { events, addOrUpdateDayLog, resetEvents, importEvents } = useCycleData(INITIAL_EVENTS);
-  const { prediction, isPredicting, aiConfigured, clearPrediction, refreshAiStatus, triggerPrediction } =
-    useAiPrediction(events, settings.language);
-  const { cycleDay, currentPhase, calculatedAvgCycleLength, calculatedAvgPeriodLength, periodLengthCycleCount, cycleLengthCycleCount, lastPeriodStart } =
-    useCycleCalculation(events, settings, prediction);
+  const {
+    prediction,
+    isPredicting,
+    aiConfigured,
+    clearPrediction,
+    refreshAiStatus,
+    triggerPrediction,
+  } = useAiPrediction(events, settings.language);
+  const {
+    cycleDay,
+    currentPhase,
+    calculatedAvgCycleLength,
+    calculatedAvgPeriodLength,
+    periodLengthCycleCount,
+    cycleLengthCycleCount,
+    lastPeriodStart,
+  } = useCycleCalculation(events, settings, prediction);
 
   // 奇门预测
   const qimenSettings = settings.qimen ?? { enabled: false, panStyle: '转盘' };
-  const { chart: qimenChart, insight: qimenInsight, isLoading: isQimenLoading } =
-    useQimenPrediction(qimenSettings, settings.language);
+  const {
+    chart: qimenChart,
+    insight: qimenInsight,
+    isLoading: isQimenLoading,
+  } = useQimenPrediction(qimenSettings, settings.language);
 
-  // 奇门气血分析（依赖 AI 预测的 nextPeriodDate）
-  const { scanResult: qimenScanResult, isLoading: isQimenScanLoading } =
-    useQimenCycleAnalysis(prediction?.nextPeriodDate, qimenSettings);
+  // 独立奇门经期预测
+  const { scanResult: qimenScanResult, isLoading: isQimenScanLoading } = useQimenCycleAnalysis(
+    events,
+    qimenSettings,
+  );
 
   // 事件处理
   const handleDayClick = useCallback((date: Date) => {
@@ -88,25 +106,29 @@ export default function App() {
     }) => {
       addOrUpdateDayLog(data);
     },
-    [addOrUpdateDayLog]
+    [addOrUpdateDayLog],
   );
 
   const handleReset = useCallback(() => {
+    void clearQimenPredictionSnapshots();
     resetEvents(INITIAL_EVENTS);
     clearPrediction();
     resetSettings();
   }, [resetEvents, clearPrediction, resetSettings]);
 
+  const handleImportEvents = useCallback(
+    (newEvents: CycleEvent[]) => {
+      void clearQimenPredictionSnapshots();
+      importEvents(newEvents);
+    },
+    [importEvents],
+  );
+
   return (
     <>
       {/* PWA 状态提示 */}
       {!isOnline && <OfflineIndicator language={settings.language} />}
-      {needRefresh && (
-        <UpdatePrompt
-          language={settings.language}
-          onUpdate={updateServiceWorker}
-        />
-      )}
+      {needRefresh && <UpdatePrompt language={settings.language} onUpdate={updateServiceWorker} />}
 
       <AppShell
         view={view}
@@ -114,90 +136,90 @@ export default function App() {
         language={settings.language}
         onToggleLanguage={() =>
           updateSettings({
-            language: settings.language === 'en' ? 'zh' : 'en'
+            language: settings.language === 'en' ? 'zh' : 'en',
           })
         }
         onOpenAiInsight={() => setShowAiModal(true)}
       >
-      {view === 'dashboard' && (
-        <DashboardView
-          cycleDay={cycleDay}
-          calculatedAvgCycleLength={calculatedAvgCycleLength}
+        {view === 'dashboard' && (
+          <DashboardView
+            cycleDay={cycleDay}
+            calculatedAvgCycleLength={calculatedAvgCycleLength}
+            currentPhase={currentPhase}
+            language={settings.language}
+            prediction={prediction}
+            isPredicting={isPredicting}
+            lastPeriodStart={lastPeriodStart}
+            onNavigateToCalendar={() => setView('calendar')}
+            onRefreshPrediction={triggerPrediction}
+            qimenEnabled={qimenSettings.enabled}
+            qimenChart={qimenChart}
+            qimenInsight={qimenInsight}
+            isQimenLoading={isQimenLoading}
+            onViewQimenDetail={() => setShowQimenModal(true)}
+            qimenScanResult={qimenScanResult}
+            isQimenScanLoading={isQimenScanLoading}
+          />
+        )}
+
+        {view === 'calendar' && (
+          <Calendar
+            currentDate={currentDate}
+            onDateChange={setCurrentDate}
+            events={events}
+            settings={{ ...settings, avgCycleLength: calculatedAvgCycleLength }}
+            onDayClick={handleDayClick}
+            lang={settings.language}
+            prediction={prediction}
+          />
+        )}
+
+        {view === 'settings' && (
+          <SettingsView
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            aiConfigured={aiConfigured}
+            onRefreshAiStatus={refreshAiStatus}
+            onReset={handleReset}
+            events={events}
+            prediction={prediction}
+            onImportEvents={handleImportEvents}
+            onClearPrediction={clearPrediction}
+            calculatedAvgCycleLength={calculatedAvgCycleLength}
+            calculatedAvgPeriodLength={calculatedAvgPeriodLength}
+            cycleLengthCycleCount={cycleLengthCycleCount}
+            periodLengthCycleCount={periodLengthCycleCount}
+          />
+        )}
+
+        {/* 弹窗 */}
+        {selectedDay && (
+          <DayDetailModal
+            isOpen={isDayModalOpen}
+            onClose={() => setIsDayModalOpen(false)}
+            date={selectedDay}
+            onSave={handleSaveDayLog}
+            existingEvents={events.filter((e) => e.date === formatDate(selectedDay))}
+            lang={settings.language}
+          />
+        )}
+
+        <AiInsightModal
+          isOpen={showAiModal}
+          onClose={() => setShowAiModal(false)}
           currentPhase={currentPhase}
+          cycleDay={cycleDay}
           language={settings.language}
-          prediction={prediction}
-          isPredicting={isPredicting}
-          lastPeriodStart={lastPeriodStart}
-          onNavigateToCalendar={() => setView('calendar')}
-          onRefreshPrediction={triggerPrediction}
-          qimenEnabled={qimenSettings.enabled}
-          qimenChart={qimenChart}
-          qimenInsight={qimenInsight}
-          isQimenLoading={isQimenLoading}
-          onViewQimenDetail={() => setShowQimenModal(true)}
-          qimenScanResult={qimenScanResult}
-          isQimenScanLoading={isQimenScanLoading}
         />
-      )}
 
-      {view === 'calendar' && (
-        <Calendar
-          currentDate={currentDate}
-          onDateChange={setCurrentDate}
-          events={events}
-          settings={{ ...settings, avgCycleLength: calculatedAvgCycleLength }}
-          onDayClick={handleDayClick}
-          lang={settings.language}
-          prediction={prediction}
+        <QimenDetailModal
+          isOpen={showQimenModal}
+          onClose={() => setShowQimenModal(false)}
+          chart={qimenChart}
+          insight={qimenInsight}
+          language={settings.language}
         />
-      )}
-
-      {view === 'settings' && (
-        <SettingsView
-          settings={settings}
-          onUpdateSettings={updateSettings}
-          aiConfigured={aiConfigured}
-          onRefreshAiStatus={refreshAiStatus}
-          onReset={handleReset}
-          events={events}
-          prediction={prediction}
-          onImportEvents={importEvents}
-          onClearPrediction={clearPrediction}
-          calculatedAvgCycleLength={calculatedAvgCycleLength}
-          calculatedAvgPeriodLength={calculatedAvgPeriodLength}
-          cycleLengthCycleCount={cycleLengthCycleCount}
-          periodLengthCycleCount={periodLengthCycleCount}
-        />
-      )}
-
-      {/* 弹窗 */}
-      {selectedDay && (
-        <DayDetailModal
-          isOpen={isDayModalOpen}
-          onClose={() => setIsDayModalOpen(false)}
-          date={selectedDay}
-          onSave={handleSaveDayLog}
-          existingEvents={events.filter(e => e.date === formatDate(selectedDay))}
-          lang={settings.language}
-        />
-      )}
-
-      <AiInsightModal
-        isOpen={showAiModal}
-        onClose={() => setShowAiModal(false)}
-        currentPhase={currentPhase}
-        cycleDay={cycleDay}
-        language={settings.language}
-      />
-
-      <QimenDetailModal
-        isOpen={showQimenModal}
-        onClose={() => setShowQimenModal(false)}
-        chart={qimenChart}
-        insight={qimenInsight}
-        language={settings.language}
-      />
-    </AppShell>
+      </AppShell>
     </>
   );
 }

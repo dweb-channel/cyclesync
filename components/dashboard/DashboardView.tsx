@@ -6,7 +6,7 @@ import { QimenInsightCard } from './QimenInsightCard';
 import { QimenCycleCard } from './QimenCycleCard';
 import { QuickStatsGrid } from './QuickStatsGrid';
 import { Phase, AiCyclePrediction, Language, QimenChart, QimenHealthInsight } from '../../types';
-import { ScanResult } from '../../services/qimen';
+import { QimenCycleResult } from '../../services/qimen';
 import { translations } from '../../utils/translations';
 import { getPhaseTipKey, daysUntilNextPeriod } from '../../utils/cycleUtils';
 import { parseDate } from '../../utils/dateUtils';
@@ -28,7 +28,7 @@ interface DashboardViewProps {
   isQimenLoading?: boolean;
   onViewQimenDetail?: () => void;
   // Qimen cycle analysis props
-  qimenScanResult?: ScanResult;
+  qimenScanResult?: QimenCycleResult;
   isQimenScanLoading?: boolean;
 }
 
@@ -63,9 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       today.setHours(0, 0, 0, 0);
 
       if (nextDate.getTime() >= today.getTime()) {
-        const diff = Math.ceil(
-          (nextDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-        );
+        const diff = Math.ceil((nextDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
         if (diff === 0) return { text: text.today, isAi: true };
         return { text: `${diff} ${text.days}`, isAi: true };
@@ -92,9 +90,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           phase={currentPhase}
           lang={language}
         />
-        <p className="text-gray-500 text-sm mt-2 text-center max-w-[200px]">
-          {phaseTip}
-        </p>
+        <p className="text-gray-500 text-sm mt-2 text-center max-w-[200px]">{phaseTip}</p>
       </div>
 
       {/* AI 预测卡片 */}

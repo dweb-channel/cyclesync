@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QimenConfig } from './QimenConfig';
 
@@ -11,23 +11,13 @@ describe('QimenConfig', () => {
 
   describe('Title display', () => {
     it('should display Chinese title', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="zh"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="zh" />);
 
       expect(screen.getByText('奇门遁甲')).toBeInTheDocument();
     });
 
     it('should display English title', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="en"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="en" />);
 
       expect(screen.getByText('Qimen Dunjia')).toBeInTheDocument();
     });
@@ -35,27 +25,19 @@ describe('QimenConfig', () => {
 
   describe('Enable toggle', () => {
     it('should display enable label in Chinese', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="zh"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="zh" />);
 
       expect(screen.getByText('启用奇门遁甲')).toBeInTheDocument();
       expect(screen.getByText('在仪表板显示奇门遁甲健康运势分析')).toBeInTheDocument();
     });
 
     it('should display enable label in English', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="en"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="en" />);
 
       expect(screen.getByText('Enable Qimen Insight')).toBeInTheDocument();
-      expect(screen.getByText('Show Qimen Dunjia health analysis on dashboard')).toBeInTheDocument();
+      expect(
+        screen.getByText('Show Qimen Dunjia health analysis on dashboard'),
+      ).toBeInTheDocument();
     });
 
     it('should toggle enabled state when clicked', () => {
@@ -64,7 +46,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: false, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       const toggleButton = screen.getByRole('button', { name: '' });
@@ -79,7 +61,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       const toggleButton = screen.getByRole('button', { name: '' });
@@ -89,12 +71,7 @@ describe('QimenConfig', () => {
     });
 
     it('should default to disabled when no settings provided', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="zh"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="zh" />);
 
       // Toggle should show disabled state (gray background)
       const toggleButton = screen.getByRole('button', { name: '' });
@@ -107,7 +84,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       const toggleButton = screen.getByRole('button', { name: '' });
@@ -122,7 +99,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: false, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.queryByText('盘式')).not.toBeInTheDocument();
@@ -134,7 +111,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       expect(screen.getByText('盘式')).toBeInTheDocument();
@@ -148,7 +125,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="en"
-        />
+        />,
       );
 
       expect(screen.getByText('Chart Style')).toBeInTheDocument();
@@ -162,7 +139,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       fireEvent.click(screen.getByText('飞盘'));
@@ -176,7 +153,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '飞盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       fireEvent.click(screen.getByText('转盘'));
@@ -190,7 +167,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       const zhuanpanButton = screen.getByText('转盘');
@@ -206,7 +183,7 @@ describe('QimenConfig', () => {
           qimenSettings={{ enabled: true, panStyle: '转盘' }}
           onUpdateQimen={mockOnUpdateQimen}
           language="zh"
-        />
+        />,
       );
 
       const zhuanpanButton = screen.getByText('转盘');
@@ -216,36 +193,23 @@ describe('QimenConfig', () => {
 
   describe('Disclaimer', () => {
     it('should display Chinese disclaimer', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="zh"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="zh" />);
 
       expect(screen.getByText('奇门遁甲仅供参考，非医疗建议。')).toBeInTheDocument();
     });
 
     it('should display English disclaimer', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="en"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="en" />);
 
-      expect(screen.getByText('Qimen Dunjia is for reference only, not medical advice.')).toBeInTheDocument();
+      expect(
+        screen.getByText('Qimen Dunjia is for reference only, not medical advice.'),
+      ).toBeInTheDocument();
     });
   });
 
   describe('Default values', () => {
     it('should handle undefined qimenSettings', () => {
-      render(
-        <QimenConfig
-          onUpdateQimen={mockOnUpdateQimen}
-          language="zh"
-        />
-      );
+      render(<QimenConfig onUpdateQimen={mockOnUpdateQimen} language="zh" />);
 
       // Should render without errors
       expect(screen.getByText('奇门遁甲')).toBeInTheDocument();
